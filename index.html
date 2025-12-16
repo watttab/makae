@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nakae-DOLE Training Workshop</title>
+    <!-- React & ReactDOM (Changed to cdnjs for better stability) -->
+    <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.development.min.js"></script>
+    <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.development.min.js"></script>
+    <!-- Babel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background-color: #f0f4f8;
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- Icons System (Embedded to prevent CDN script errors) ---
+        const IconBase = ({ size = 24, className = "", children, ...props }) => (
+            <svg 
+                xmlns="http://www.w3.org/2000/svg" 
+                width={size} 
+                height={size} 
+                viewBox="0 0 24 24" 
+                fill="none" 
+                stroke="currentColor" 
+                strokeWidth="2" 
+                strokeLinecap="round" 
+                strokeLinejoin="round" 
+                className={`lucide ${className}`} 
+                {...props}
+            >
+                {children}
+            </svg>
+        );
+
+        const Icons = {
+            Home: (props) => <IconBase {...props}><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></IconBase>,
+            FileText: (props) => <IconBase {...props}><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/><line x1="10" x2="8" y1="9" y2="9"/></IconBase>,
+            Database: (props) => <IconBase {...props}><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></IconBase>,
+            Music: (props) => <IconBase {...props}><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></IconBase>,
+            MapIcon: (props) => <IconBase {...props}><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" x2="8" y1="2" y2="18"/><line x1="16" x2="16" y1="6" y2="22"/></IconBase>,
+            Cpu: (props) => <IconBase {...props}><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></IconBase>,
+            UploadCloud: (props) => <IconBase {...props}><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/></IconBase>,
+            MessageSquare: (props) => <IconBase {...props}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></IconBase>,
+            ExternalLink: (props) => <IconBase {...props}><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></IconBase>,
+            Copy: (props) => <IconBase {...props}><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></IconBase>,
+            Check: (props) => <IconBase {...props}><polyline points="20 6 9 17 4 12"/></IconBase>,
+            BookOpen: (props) => <IconBase {...props}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></IconBase>,
+            PlayCircle: (props) => <IconBase {...props}><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></IconBase>,
+            ClipboardCheck: (props) => <IconBase {...props}><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></IconBase>,
+            ArrowLeft: (props) => <IconBase {...props}><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></IconBase>,
+            Send: (props) => <IconBase {...props}><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></IconBase>,
+            Star: (props) => <IconBase {...props}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></IconBase>,
+            Wand2: (props) => <IconBase {...props}><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72Z"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/><path d="M11 3H9"/></IconBase>
+        };
+
+        const { 
+            Home, FileText, Database, Music, MapIcon, Cpu, UploadCloud, 
+            MessageSquare, ExternalLink, Copy, Check, BookOpen, PlayCircle,
+            ClipboardCheck, ArrowLeft, Send, Star, Wand2
+        } = Icons;
+
+        // --- Data Management ---
+        // URL ที่คุณให้มา เพื่อใช้ส่งข้อมูลไปยัง Google Sheets
+        const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxTCuVud88qSwHypQLPC8j9y7nNxdlDikYp0J6LLiRbv0YSU-lViiiAOM3HKPcaNCGXsg/exec";
+        
+        const saveEvaluation = async (scores, comment) => {
+            // Save to Google Sheets
+            if (DEFAULT_SCRIPT_URL) {
+                try {
+                    await fetch(DEFAULT_SCRIPT_URL, {
+                        method: 'POST',
+                        mode: 'no-cors', // Important for GAS Web Apps
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ scores, comment })
+                    });
+                    console.log("Sent to Google Sheets");
+                } catch (e) {
+                    console.error("Error sending to sheets", e);
+                }
+            }
+        };
+
+        // --- Speaker Eval Form Component ---
+        const SpeakerEvalForm = ({ onBack }) => {
+            const [submitted, setSubmitted] = useState(false);
+            const [scores, setScores] = useState({});
+            const [comment, setComment] = useState("");
+            const [isSending, setIsSending] = useState(false);
+            
+            const topics = [
+                "1. ความรอบรู้ในเนื้อหาวิชาและการเตรียมตัว",
+                "2. เทคนิคการถ่ายทอดและการนำเสนอให้น่าสนใจ",
+                "3. การใช้สื่อประกอบการบรรยายเหมาะสม",
+                "4. การเปิดโอกาสให้ซักถามและแสดงความคิดเห็น",
+                "5. การแต่งกาย บุคลิกภาพ และการใช้วาจา"
+            ];
+
+            const handleSubmit = async (e) => {
+                e.preventDefault();
+                const scoreArray = topics.map((_, index) => parseInt(scores[`topic-${index}`] || 0));
+                
+                if (scoreArray.some(s => s === 0)) {
+                    alert("กรุณาประเมินให้ครบทุกหัวข้อ");
+                    return;
+                }
+
+                setIsSending(true);
+                await saveEvaluation(scoreArray, comment);
+                setIsSending(false);
+                setSubmitted(true);
+            };
+
+            const handleScoreChange = (topicIndex, score) => {
+                setScores(prev => ({ ...prev, [`topic-${topicIndex}`]: score }));
+            };
+
+            if (submitted) {
+                return (
+                    <div className="bg-white rounded-xl shadow-lg p-8 text-center animate-fadeIn max-w-2xl mx-auto border-t-4 border-green-500">
+                        <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6 text-green-600">
+                            <Check size={40} />
+                        </div>
+                        <h3 className="text-2xl font-bold text-gray-800 mb-2">บันทึกผลการประเมินเรียบร้อย</h3>
+                        <p className="text-gray-600 mb-8">ขอบคุณสำหรับความคิดเห็น ระบบได้ทำการประมวลผลข้อมูลของท่านแล้ว</p>
+                        <button 
+                            onClick={onBack}
+                            className="bg-gray-100 text-gray-700 px-6 py-2 rounded-lg hover:bg-gray-200 font-medium transition-colors"
+                        >
+                            กลับสู่หน้าหลัก
+                        </button>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="bg-white rounded-xl shadow-lg overflow-hidden animate-fadeIn max-w-4xl mx-auto">
+                    <div className="bg-orange-600 px-6 py-4 flex items-center justify-between text-white">
+                        <div className="flex items-center">
+                            <button onClick={onBack} className="mr-4 hover:bg-orange-700 p-2 rounded-full transition-colors">
+                                <ArrowLeft size={24} />
+                            </button>
+                            <h3 className="font-bold text-lg">แบบประเมินความพึงพอใจวิทยากร</h3>
+                        </div>
+                    </div>
+                    
+                    <div className="p-6 md:p-8">
+                        <form onSubmit={handleSubmit} className="space-y-8">
+                            <div className="space-y-6">
+                                {topics.map((topic, index) => (
+                                    <div key={index} className="border-b border-gray-100 pb-6 last:border-0">
+                                        <p className="font-medium text-gray-800 mb-3">{topic}</p>
+                                        <div className="flex flex-wrap gap-2 md:gap-4 justify-between md:justify-start">
+                                            {[5, 4, 3, 2, 1].map((score) => (
+                                                <label key={score} className="flex-1 min-w-[60px] cursor-pointer group">
+                                                    <input 
+                                                        type="radio" 
+                                                        name={`topic-${index}`} 
+                                                        className="peer sr-only" 
+                                                        onChange={() => handleScoreChange(index, score)}
+                                                        required 
+                                                    />
+                                                    <div className="flex flex-col items-center p-3 rounded-lg border border-gray-200 peer-checked:bg-orange-50 peer-checked:border-orange-500 peer-checked:text-orange-700 hover:bg-gray-50 transition-all">
+                                                        <span className="text-lg font-bold mb-1">{score}</span>
+                                                        <span className="text-xs text-gray-500">
+                                                            {score === 5 ? 'มากที่สุด' : score === 1 ? 'น้อยที่สุด' : ' '}
+                                                        </span>
+                                                    </div>
+                                                </label>
+                                            ))}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+
+                            <div>
+                                <label className="block font-medium text-gray-800 mb-2">ข้อเสนอแนะเพิ่มเติม (ถ้ามี)</label>
+                                <textarea 
+                                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 min-h-[100px]"
+                                    placeholder="เช่น สิ่งที่ประทับใจ หรือสิ่งที่ควรปรับปรุง..."
+                                    value={comment}
+                                    onChange={(e) => setComment(e.target.value)}
+                                ></textarea>
+                            </div>
+
+                            <div className="pt-4 flex justify-end">
+                                <button 
+                                    type="submit"
+                                    disabled={isSending}
+                                    className={`bg-orange-600 text-white px-8 py-3 rounded-lg font-bold hover:bg-orange-700 shadow-lg hover:shadow-xl transition-all flex items-center ${isSending ? 'opacity-70 cursor-wait' : ''}`}
+                                >
+                                    {isSending ? 'กำลังบันทึก...' : <><Send size={20} className="mr-2" /> ส่งแบบประเมิน</>}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- Existing Components ---
+        const Card = ({ title, children, className = "" }) => (
+            <div className={`bg-white rounded-xl shadow-md overflow-hidden border border-gray-100 ${className}`}>
+                {title && <div className="bg-blue-600 px-6 py-4 border-b border-gray-200">
+                    <h3 className="font-bold text-lg text-white">{title}</h3>
+                </div>}
+                <div className="p-6">
+                    {children}
+                </div>
+            </div>
+        );
+
+        const ButtonLink = ({ href, icon: Icon, label, subLabel, color = "blue", onClick }) => {
+            const colorClasses = {
+                blue: "bg-blue-50 text-blue-700 hover:bg-blue-100 border-blue-200",
+                green: "bg-green-50 text-green-700 hover:bg-green-100 border-green-200",
+                purple: "bg-purple-50 text-purple-700 hover:bg-purple-100 border-purple-200",
+                orange: "bg-orange-50 text-orange-700 hover:bg-orange-100 border-orange-200",
+                red: "bg-red-50 text-red-700 hover:bg-red-100 border-red-200",
+                gray: "bg-gray-50 text-gray-700 hover:bg-gray-100 border-gray-200",
+            };
+
+            const Element = href ? 'a' : 'button';
+            const props = href 
+                ? { href, target: "_blank", rel: "noopener noreferrer" } 
+                : { onClick, type: "button" };
+
+            return (
+                <Element 
+                    {...props}
+                    className={`w-full flex items-center p-4 rounded-lg border transition-all duration-200 group text-left ${colorClasses[color]}`}
+                >
+                    {Icon && (
+                        <div className={`p-3 rounded-full bg-white shadow-sm mr-4 group-hover:scale-110 transition-transform`}>
+                            <Icon size={24} />
+                        </div>
+                    )}
+                    <div className="flex-1">
+                        <div className="font-bold text-lg">{label}</div>
+                        {subLabel && <div className="text-sm opacity-80">{subLabel}</div>}
+                    </div>
+                    {href ? <ExternalLink size={18} className="opacity-50" /> : <div className="opacity-50">👉</div>}
+                </Element>
+            );
+        };
+
+        const CopyBlock = ({ text, label }) => {
+            const [copied, setCopied] = useState(false);
+
+            const handleCopy = () => {
+                navigator.clipboard.writeText(text);
+                setCopied(true);
+                setTimeout(() => setCopied(false), 2000);
+            };
+
+            return (
+                <div className="mb-4 bg-gray-50 rounded-lg border border-gray-200 p-4">
+                    <div className="flex justify-between items-center mb-2">
+                        <span className="text-sm font-semibold text-gray-600 bg-gray-200 px-2 py-1 rounded">{label}</span>
+                        <button 
+                            onClick={handleCopy}
+                            className={`flex items-center text-xs px-3 py-1.5 rounded-full transition-colors ${copied ? 'bg-green-500 text-white' : 'bg-white border hover:bg-gray-100 text-gray-600'}`}
+                        >
+                            {copied ? <><Check size={14} className="mr-1" /> คัดลอกแล้ว</> : <><Copy size={14} className="mr-1" /> คัดลอก Prompt</>}
+                        </button>
+                    </div>
+                    <div className="text-gray-800 bg-white p-3 rounded border border-gray-100 font-mono text-sm whitespace-pre-wrap">
+                        {text}
+                    </div>
+                </div>
+            );
+        };
+
+        const PromptSection = ({ title, icon: Icon, items }) => (
+            <div className="mb-8">
+                <div className="flex items-center mb-4 text-blue-800 border-b pb-2 border-blue-200">
+                    <Icon className="mr-2" />
+                    <h3 className="text-xl font-bold">{title}</h3>
+                </div>
+                <div className="grid gap-4 md:grid-cols-1 lg:grid-cols-2">
+                    {items.map((item, idx) => (
+                        <div key={idx} className="bg-white p-4 rounded-lg shadow-sm border border-gray-200 hover:shadow-md transition-shadow">
+                            <h4 className="font-bold text-gray-800 mb-2">{item.title}</h4>
+                            <p className="text-sm text-gray-500 mb-3">{item.desc}</p>
+                            <CopyBlock text={item.prompt} label="Prompt สำหรับ AI" />
+                        </div>
+                    ))}
+                </div>
+            </div>
+        );
+
+        // Main App Component
+        const App = () => {
+            const [activeTab, setActiveTab] = useState(0);
+            const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+            const [showEvalForm, setShowEvalForm] = useState(false);
+
+            const tabs = [
+                { id: 0, title: "หน้าแรก", icon: Home },
+                { id: 1, title: "ระบบตรวจสอบผลการเรียน", icon: FileText },
+                { id: 2, title: "Knowledge Bank", icon: Database },
+                { id: 3, title: "สร้างเพลงมาร์ช", icon: Music },
+                { id: 4, title: "Learning T-Map", icon: MapIcon },
+                { id: 5, title: "NotebookLM & สื่อ", icon: Cpu },
+                { id: 6, title: "กระดานส่งงาน", icon: UploadCloud },
+                { id: 7, title: "คลัง Prompt AI", icon: MessageSquare },
+                { id: 8, title: "แบบทดสอบ & ประเมิน", icon: ClipboardCheck },
+            ];
+
+            const renderContent = () => {
+                switch (activeTab) {
+                    case 0: // Welcome
+                        return (
+                            <div className="flex flex-col items-center justify-center min-h-[60vh] text-center fade-in p-8">
+                                <div className="w-48 h-48 bg-white rounded-full shadow-lg flex items-center justify-center mb-8 p-4 border-4 border-blue-100">
+                                    <img 
+                                        src="https://img5.pic.in.th/file/secure-sv1/104182142ca72e1ebd2294235bbcc33b.png" 
+                                        alt="Logo" 
+                                        className="w-full h-full object-contain"
+                                        onError={(e) => {e.target.src='https://placehold.co/200x200?text=Logo';}}
+                                    />
+                                </div>
+                                <h1 className="text-3xl md:text-5xl font-bold text-blue-900 mb-4">ยินดีต้อนรับเข้าสู่</h1>
+                                <h2 className="text-2xl md:text-4xl font-bold text-blue-600 mb-6">Nakae-DOLE Training</h2>
+                                <div className="w-24 h-1 bg-yellow-400 mb-6 rounded-full"></div>
+                                <p className="text-xl text-gray-600 font-medium">ศูนย์ส่งเสริมการเรียนรู้ระดับอำเภอนาแก</p>
+                            </div>
+                        );
+
+                    case 1: // Activity 1
+                        return (
+                            <div className="space-y-6 fade-in max-w-4xl mx-auto">
+                                <div className="text-center mb-8">
+                                    <h2 className="text-2xl font-bold text-blue-800">กิจกรรมที่ 1</h2>
+                                    <p className="text-gray-600">ให้แต่ละตำบลสร้าง Info ประชาสัมพันธ์ระบบตรวจสอบผลการเรียน</p>
+                                </div>
+
+                                <div className="grid gap-6 md:grid-cols-1">
+                                    <ButtonLink 
+                                        href="https://script.google.com/macros/s/AKfycbzIJt_gUH4lmb7o1mbopkGXDqR2deSJqLzanE7QQL_80mn6lMqW6eb4r_0vEmSVfDy3/exec"
+                                        label="ระบบตรวจสอบผลการเรียน"
+                                        subLabel="คลิกเพื่อเข้าใช้งานระบบ"
+                                        icon={Check}
+                                        color="blue"
+                                    />
+                                    <ButtonLink 
+                                        href="https://www.canva.com/design/DAG7YKbLkgs/8uvRBCW8zaXfidGaxQh5JA/edit?utm_content=DAG7YKbLkgs&utm_campaign=designshare&utm_medium=link2&utm_source=sharebutton"
+                                        label="Template Infographic"
+                                        subLabel="สำหรับประชาสัมพันธ์ (Canva)"
+                                        icon={ExternalLink}
+                                        color="purple"
+                                    />
+                                    <ButtonLink 
+                                        href="https://docs.google.com/presentation/d/1MH5uOqx3wRr8gL0fqspFzCtRNeozWWCHBJ3xsOpPnBc/edit?usp=sharing"
+                                        label="คู่มือการใช้งาน"
+                                        subLabel="ศึกษาขั้นตอนการใช้งานระบบ"
+                                        icon={BookOpen}
+                                        color="orange"
+                                    />
+                                </div>
+                            </div>
+                        );
+
+                    case 2: // Activity 2
+                        return (
+                            <div className="space-y-6 fade-in max-w-4xl mx-auto">
+                                <div className="text-center mb-8">
+                                    <h2 className="text-2xl font-bold text-blue-800">กิจกรรมที่ 2</h2>
+                                    <p className="text-gray-600">Na Kae Knowledge Bank ระบบบริหารจัดการคลังความรู้</p>
+                                </div>
+                                <div className="bg-white p-8 rounded-xl shadow-md text-center border border-gray-100">
+                                    <Database size={64} className="mx-auto text-blue-500 mb-4" />
+                                    <h3 className="text-xl font-bold mb-4">เข้าสู่ระบบคลังความรู้</h3>
+                                    <ButtonLink 
+                                        href="https://script.google.com/macros/s/AKfycbzV8PFsy6g-PbH32vBPop85HFztjeuXaCl_YLw-4msMUzDuakdCDR2C7RrtYNxV1TpX/exec"
+                                        label="Link Na Kae Knowledge Bank"
+                                        subLabel="ระบบบริหารจัดการคลังความรู้"
+                                        icon={ExternalLink}
+                                        color="green"
+                                    />
+                                </div>
+                            </div>
+                        );
+
+                    case 3: // Activity 3
+                        return (
+                            <div className="space-y-6 fade-in max-w-4xl mx-auto">
+                                <div className="text-center mb-8">
+                                    <h2 className="text-2xl font-bold text-blue-800">กิจกรรมที่ 3</h2>
+                                    <p className="text-gray-600">สร้างเพลงมาร์ชประจำศูนย์การเรียน</p>
+                                </div>
+
+                                <div className="grid md:grid-cols-2 gap-6">
+                                    <Card title="เครื่องมือสร้างเพลง AI">
+                                        <div className="flex flex-col items-center p-4">
+                                            <p className="mb-4 text-center text-gray-600">ใช้ AI ในการแต่งเพลงและทำนองเพลงใหม่</p>
+                                            <a href="https://suno.com/" target="_blank" className="bg-black text-white px-6 py-3 rounded-full hover:bg-gray-800 transition flex items-center">
+                                                <Music className="mr-2" /> เข้าใช้งาน Suno.com
+                                            </a>
+                                        </div>
+                                    </Card>
+
+                                    <Card title="เพลงตัวอย่าง: สกร.ระดับอำเภอนาแก">
+                                        <div className="aspect-video bg-gray-100 rounded-lg overflow-hidden relative group">
+                                            <img 
+                                                src="https://img.youtube.com/vi/Jt_fMdvTJt8/maxresdefault.jpg" 
+                                                alt="Cover เพลง สกร.นาแก"
+                                                className="w-full h-full object-cover"
+                                            />
+                                            <a 
+                                                href="https://youtu.be/Jt_fMdvTJt8" 
+                                                target="_blank"
+                                                className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                                            >
+                                                <PlayCircle size={64} className="text-white drop-shadow-lg" />
+                                            </a>
+                                        </div>
+                                        <div className="mt-4 text-center">
+                                            <a href="https://youtu.be/Jt_fMdvTJt8" target="_blank" className="text-blue-600 hover:underline font-medium">
+                                                คลิกเพื่อฟังเพลงตัวอย่างบน YouTube
+                                            </a>
+                                        </div>
+                                    </Card>
+                                </div>
+                            </div>
+                        );
+
+                    case 4: // Activity 4
+                        return (
+                            <div className="space-y-6 fade-in max-w-4xl mx-auto">
+                                <div className="text-center mb-8">
+                                    <h2 className="text-2xl font-bold text-blue-800">กิจกรรมที่ 4</h2>
+                                    <p className="text-gray-600">Nakae Learning T-Map</p>
+                                </div>
+
+                                <ButtonLink 
+                                    href="https://script.google.com/macros/s/AKfycbyNBb7wnsHaj0VLPweyTe_j3Dz5Q2HlTGJgJIIUGH3Ixdpo7ApkqEHIgCdRQxPg283XQQ/exec"
+                                    label="เข้าใช้งาน Nakae Learning T-Map"
+                                    subLabel="ระบบแผนที่แหล่งเรียนรู้"
+                                    icon={MapIcon}
+                                    color="blue"
+                                />
+
+                                <Card title="วัตถุประสงค์ (Objective) 🎯" className="bg-blue-50 border-blue-200">
+                                    <ul className="space-y-4">
+                                        <li className="flex items-start">
+                                            <span className="bg-blue-100 p-2 rounded-full mr-3 text-2xl">📂</span>
+                                            <div>
+                                                <strong className="text-blue-900 block">รวบรวม</strong>
+                                                <span className="text-gray-700">สร้างฐานข้อมูลแหล่งเรียนรู้ชุมชนในรูปแบบดิจิทัล</span>
+                                            </div>
+                                        </li>
+                                        <li className="flex items-start">
+                                            <span className="bg-blue-100 p-2 rounded-full mr-3 text-2xl">🔍</span>
+                                            <div>
+                                                <strong className="text-blue-900 block">ค้นหา</strong>
+                                                <span className="text-gray-700">ให้ประชาชนและเจ้าหน้าที่ค้นหาแหล่งเรียนรู้ได้ง่าย</span>
+                                            </div>
+                                        </li>
+                                        <li className="flex items-start">
+                                            <span className="bg-blue-100 p-2 rounded-full mr-3 text-2xl">📍</span>
+                                            <div>
+                                                <strong className="text-blue-900 block">นำทาง</strong>
+                                                <span className="text-gray-700">นำทางไปยังสถานที่จริงด้วยระบบ GPS ที่แม่นยำ</span>
+                                            </div>
+                                        </li>
+                                    </ul>
+                                </Card>
+                            </div>
+                        );
+
+                    case 5: // Activity 5 NotebookLM
+                        return (
+                            <div className="space-y-6 fade-in max-w-4xl mx-auto">
+                                <div className="text-center mb-8">
+                                    <h2 className="text-2xl font-bold text-blue-800">กิจกรรมที่ 5</h2>
+                                    <p className="text-gray-600">NotebookLM ผลิตสื่อส่งเสริมการเรียนรู้ และสรุปผลการปฏิบัติงาน</p>
+                                </div>
+
+                                <Card title="แหล่งข้อมูลสำหรับ NotebookLM">
+                                    <p className="mb-4 text-gray-700">ใช้ไฟล์เอกสารจาก Google Drive นี้เพื่อฝึกฝนการใช้งาน AI:</p>
+                                    <ButtonLink 
+                                        href="https://drive.google.com/drive/folders/1sI8j4xbTLCdqzsXuh-hDPk6x5A2ru_TH?fbclid=IwY2xjawOs5FJleHRuA2FlbQIxMABicmlkETF0MkE2NTZiTlpsbkxWNDV2c3J0YwZhcHBfaWQQMjIyMDM5MTc4ODIwMDg5MgABHo78N1hLJOZPvvOu0dWOJnqIZXdYH9iuRWWcoQlYRDt9pT3RtNx2a_yHqB_r_aem_BtP0Ob-p2VCimLzrZI-7ZA"
+                                        label="หนังสือเรียน วิชาภาษาไทย ม.ต้น (หลักสูตรใหม่)"
+                                        subLabel="Google Drive Folder"
+                                        icon={BookOpen}
+                                        color="red"
+                                    />
+                                </Card>
+
+                                <Card title="ตัวอย่าง Prompt: การสร้างสไลด์นำเสนอผลงาน">
+                                    <p className="text-sm text-gray-500 mb-2">ใช้คำสั่งนี้ใน NotebookLM หลังจากอัปโหลดไฟล์รายงานแล้ว</p>
+                                    <CopyBlock 
+                                        label="Prompt ร่างสไลด์"
+                                        text="ช่วยร่างโครงร่างสไลด์นำเสนอ (Presentation Outline) จำนวน 10-12 หน้า จากไฟล์รายงานผลการปฏิบัติงานนี้ โดยเน้นการนำเสนอเพื่อรับการประเมินเลื่อนขั้นเงินเดือน ให้มีหัวข้อ: ข้อมูลผู้รับการประเมิน, ภาระงานสอน, โครงการเด่น (Best Practice), การพัฒนาตนเอง และผลสัมฤทธิ์ของผู้เรียน โดยแต่ละสไลด์ขอเนื้อหาย่อเป็นข้อๆ (Bullet points) ที่สั้นกระชับและเข้าใจง่าย" 
+                                    />
+                                    <div className="mt-4 p-4 bg-gray-50 rounded border">
+                                        <h4 className="font-bold text-gray-700 mb-2">สิ่งที่ต้องฝึกทำส่ง:</h4>
+                                        <ol className="list-decimal list-inside text-gray-600 space-y-1">
+                                            <li>รายงานสรุป</li>
+                                            <li>อินโฟกราฟิก</li>
+                                            <li>แบบทดสอบ</li>
+                                            <li>สไลด์สรุปผลการปฏิบัติงาน</li>
+                                        </ol>
+                                    </div>
+                                </Card>
+                            </div>
+                        );
+
+                    case 6: // Padlet
+                        return (
+                            <div className="space-y-6 fade-in h-[80vh] flex flex-col">
+                                <div className="text-center mb-4">
+                                    <h2 className="text-2xl font-bold text-blue-800">กระดานส่งงาน</h2>
+                                    <p className="text-gray-600">Padlet for submissions</p>
+                                </div>
+                                <div className="flex-1 bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden relative">
+                                     <div className="absolute inset-0 flex items-center justify-center z-0">
+                                        <div className="text-center p-8">
+                                            <p className="mb-4">หากกระดานไม่แสดงผล กรุณากดปุ่มด้านล่าง</p>
+                                            <a href="https://padlet.com/wattanapongt64/padlet-id81kolx91uvpgl" target="_blank" className="bg-pink-500 text-white px-6 py-2 rounded hover:bg-pink-600">เปิด Padlet ในหน้าต่างใหม่</a>
+                                        </div>
+                                     </div>
+                                     <iframe 
+                                        src="https://padlet.com/wattanapongt64/padlet-id81kolx91uvpgl" 
+                                        className="w-full h-full relative z-10" 
+                                        style={{ border: 'none' }}
+                                        allow="camera;microphone;geolocation"
+                                    ></iframe>
+                                </div>
+                            </div>
+                        );
+
+                    case 7: // Prompt Cheat Sheet
+                        return (
+                            <div className="space-y-6 fade-in max-w-5xl mx-auto pb-10">
+                                <div className="text-center mb-8 bg-gradient-to-r from-blue-600 to-purple-600 text-white p-8 rounded-2xl shadow-lg">
+                                    <h2 className="text-3xl font-bold mb-2">คลัง Prompt สกร.นาแก</h2>
+                                    <p className="opacity-90 text-lg">คลังคำสั่ง AI (Prompt Cheat Sheet) สำหรับครู สกร.</p>
+                                    <div className="mt-4 text-sm bg-white/20 inline-block px-4 py-2 rounded-lg backdrop-blur-sm">
+                                        💡 วิธีใช้: ก๊อปปี้ข้อความ แล้วเปลี่ยนคำใน [วงเล็บ] ให้เป็นข้อมูลของคุณ
+                                    </div>
+                                </div>
+
+                                <PromptSection 
+                                    title="1. หมวดงานธุรการ & โครงการ (ลดงานเอกสาร)" 
+                                    icon={FileText}
+                                    items={[
+                                        {
+                                            title: "ร่างโครงการใหม่",
+                                            desc: "สำหรับสร้างโครงร่างโครงการครบ 5 องค์ประกอบหลัก",
+                                            prompt: `ช่วยร่างโครงการ [ชื่อโครงการ] สำหรับกลุ่มเป้าหมาย [เช่น ผู้สูงอายุ/เยาวชน] จำนวน [จำนวน] คน โดยขอหัวข้อดังนี้: 
+1. หลักการและเหตุผล (เน้นความสำคัญของ...) 
+2. วัตถุประสงค์ 3 ข้อ 
+3. เป้าหมาย (เชิงปริมาณและคุณภาพ) 
+4. วิธีดำเนินการ (PDCA) 
+5. ผลที่คาดว่าจะได้รับ`
+                                        },
+                                        {
+                                            title: "เขียนบันทึกข้อความ",
+                                            desc: "สำหรับทำบันทึกขออนุมัติหรือขออนุญาต",
+                                            prompt: `ช่วยร่างบันทึกข้อความราชการ เรื่อง [ขออนุมัติจัดซื้อวัสดุ/ขออนุญาตจัดโครงการ] เรียน ผอ. สกร. อำเภอ... โดยมีใจความสำคัญคือ [ระบุเหตุผลและความจำเป็นสั้นๆ] 
+ขอภาษาที่เป็นทางการ ถูกต้องตามระเบียบงานสารบรรณ`
+                                        },
+                                        {
+                                            title: "สรุปรายงานการประชุม",
+                                            desc: "วางบันทึกย่อหรือ Transcript แล้วให้ AI สรุป",
+                                            prompt: `(วางข้อความที่จดมาที่นี่...)
+จากข้อมูลข้างต้น ช่วยสรุปเป็นรายงานการประชุมให้หน่อย 
+โดยแยกเป็น 
+1. ประเด็นที่มีการหารือ 
+2. มติที่ประชุม 
+3. งานที่มอบหมายและผู้รับผิดชอบ`
+                                        },
+                                        {
+                                            title: "เขียนคำกล่าวรายงาน",
+                                            desc: "คำกล่าวเปิดโครงการสำหรับประธาน",
+                                            prompt: `เขียนคำกล่าวรายงานสำหรับประธานในพิธีเปิดโครงการ [ชื่อโครงการ] เน้นให้กำลังใจผู้เข้าอบรม และความสำคัญของ [หัวข้อการอบรม] ความยาวประมาณ 2 นาที ภาษาทางการแต่ดูอบอุ่น`
+                                        }
+                                    ]}
+                                />
+
+                                <PromptSection 
+                                    title="2. หมวดการเรียนการสอน (วิชาสามัญ)" 
+                                    icon={BookOpen}
+                                    items={[
+                                        {
+                                            title: "ออกข้อสอบปรนัย",
+                                            desc: "สร้างข้อสอบพร้อมเฉลยและคำอธิบาย",
+                                            prompt: `ออกข้อสอบปรนัย 4 ตัวเลือก วิชา [ชื่อวิชา] ระดับ [ม.ต้น] เรื่อง [หัวข้อที่สอน] จำนวน [10] ข้อ พร้อมเฉลย และคำอธิบายละเอียดว่าทำไมถึงตอบข้อนั้น (ขอความยากระดับปานกลาง)`
+                                        },
+                                        {
+                                            title: "สรุปเนื้อหายากๆ",
+                                            desc: "ย่อยเนื้อหาให้เหมาะกับผู้เรียน",
+                                            prompt: `ช่วยสรุปเนื้อหาเรื่อง [เช่น ประวัติศาสตร์สุโขทัย/ระบบสุริยะ] ให้เข้าใจง่ายๆ สำหรับนักศึกษาผู้ใหญ่ที่ไม่มีพื้นฐานมาก่อน ใช้ภาษาชาวบ้าน และแบ่งเป็นหัวข้อหลักๆ 3-5 หัวข้อ`
+                                        },
+                                        {
+                                            title: "ออกแบบใบงาน",
+                                            desc: "สร้าง Worksheet กิจกรรมในชั้นเรียน",
+                                            prompt: `ช่วยออกแบบใบงาน (Worksheet) วิชา [ภาษาอังกฤษ] เรื่อง [Daily Routine] ให้หน่อย ขอเป็นกิจกรรมแบบเติมคำในช่องว่าง 10 ข้อ และกิจกรรมจับคู่ประโยค 5 ข้อ`
+                                        }
+                                    ]}
+                                />
+
+                                <PromptSection 
+                                    title="3. หมวดการศึกษาต่อเนื่อง & วิชาชีพ" 
+                                    icon={Cpu}
+                                    items={[
+                                        {
+                                            title: "คิดหลักสูตรอาชีพ",
+                                            desc: "ออกแบบคอร์สระยะสั้นพร้อมรายการวัสดุ",
+                                            prompt: `ช่วยออกแบบหลักสูตรระยะสั้น 3 ชั่วโมง เรื่อง '[เช่น การทำน้ำยาล้างจาน/การขายของออนไลน์]' สำหรับกลุ่มแม่บ้าน เน้นปฏิบัติจริง ขอตารางเวลาการสอนเป็นรายชั่วโมง และรายการวัสดุอุปกรณ์ที่วิทยากรต้องเตรียม`
+                                        },
+                                        {
+                                            title: "ทำแบบประเมิน",
+                                            desc: "สร้างแบบสอบถามความพึงพอใจ",
+                                            prompt: `สร้างแบบสอบถามความพึงพอใจโครงการ [ชื่อโครงการ] ให้หน่อย ขอเป็น 5 ระดับ (มากที่สุด-น้อยที่สุด) จำนวน 10 ข้อ ครอบคลุมเรื่องวิทยากร สถานที่ และการนำความรู้ไปใช้`
+                                        },
+                                        {
+                                            title: "หาไอเดียอาชีพใหม่",
+                                            desc: "วิเคราะห์อาชีพที่เหมาะสมกับบริบท",
+                                            prompt: `ช่วยวิเคราะห์หน่อยว่า ในยุคเศรษฐกิจแบบนี้ อาชีพเสริมอะไรที่ลงทุนน้อย ทำง่าย และเหมาะกับผู้สูงอายุในชนบท เสนอมา 5 ไอเดีย พร้อมเหตุผลประกอบ`
+                                        }
+                                    ]}
+                                />
+
+                                <PromptSection 
+                                    title="4. หมวดประชาสัมพันธ์ & ลงพื้นที่" 
+                                    icon={MessageSquare}
+                                    items={[
+                                        {
+                                            title: "เขียน Caption ลงเฟซ",
+                                            desc: "โพสต์หาคนเรียน ให้น่าสนใจ",
+                                            prompt: `เขียนแคปชั่น Facebook สำหรับเพจ สกร. อำเภอ... ประชาสัมพันธ์รับสมัครนักศึกษาใหม่ ภาคเรียนที่ [1/2567] เน้นกลุ่มเป้าหมายคือคนทำงานที่อยากเรียนต่อ ม.6 จบภายใน 2 ปี เรียนฟรี มีวุฒิบัตร ใช้ภาษาเป็นกันเอง น่าสนใจ ใส่ Emoji ด้วย และขอ Hashtag ฮิตๆ`
+                                        },
+                                        {
+                                            title: "ทำสโลแกนกิจกรรม",
+                                            desc: "คำขวัญสั้นๆ จำง่าย",
+                                            prompt: `ช่วยคิดคำขวัญ หรือสโลแกนสั้นๆ คล้องจอง สำหรับกิจกรรม [รณรงค์งดเหล้าเข้าพรรษา/ห้องสมุดเคลื่อนที่] ขอ 5 แบบ ให้เลือก`
+                                        },
+                                        {
+                                            title: "ตอบแชทนักศึกษา",
+                                            desc: "ร่างคำตอบอย่างสุภาพ",
+                                            prompt: `(วางคำถามนักศึกษาที่นี่...)
+ช่วยร่างคำตอบอย่างสุภาพและเป็นทางการให้หน่อย โดยบอกเขาว่า [ระบุคำตอบสั้นๆ ของเรา เช่น ให้มาติดต่อวันจันทร์ พร้อมบัตรประชาชน]`
+                                        }
+                                    ]}
+                                />
+
+                                <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-6 mt-8">
+                                    <h3 className="text-xl font-bold text-yellow-800 mb-4 flex items-center">💡 Pro Tips: เคล็ดลับสั่ง AI ให้ฉลาดขึ้น</h3>
+                                    <ul className="space-y-3 text-gray-700">
+                                        <li><strong>🎭 กำหนดบทบาท (Persona):</strong> เช่น "รับบทเป็นนักวิชาการศึกษาที่มีประสบการณ์ 10 ปี..."</li>
+                                        <li><strong>🌍 ระบุบริบท (Context):</strong> ยิ่งบอกละเอียด ยิ่งดี เช่น "สำหรับผู้เรียนที่เป็นชาวเขา", "สำหรับพื้นที่ชายฝั่งทะเล"</li>
+                                        <li><strong>🔢 ขอตัวเลือก (Options):</strong> "ขอ 3 แบบ ให้เลือก (แบบทางการ, แบบกันเอง, แบบตลก)"</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        );
+                    
+                    case 8: // Tests & Eval
+                        if (showEvalForm) {
+                            return <SpeakerEvalForm onBack={() => setShowEvalForm(false)} />;
+                        }
+
+                        return (
+                            <div className="space-y-6 fade-in max-w-4xl mx-auto pb-10">
+                                <div className="text-center mb-8">
+                                    <h2 className="text-2xl font-bold text-blue-800">การวัดและประเมินผลโครงการ</h2>
+                                    <p className="text-gray-600">กรุณาทำแบบทดสอบและแบบประเมินตามลำดับ</p>
+                                </div>
+
+                                <div className="grid gap-6 md:grid-cols-1">
+                                    {/* Pre-test */}
+                                    <div className="bg-blue-50 border border-blue-200 rounded-xl p-6 flex flex-col md:flex-row items-center transition-shadow hover:shadow-md">
+                                        <div className="p-4 bg-white rounded-full text-blue-600 mb-4 md:mb-0 md:mr-6 shadow-sm">
+                                            <FileText size={32} />
+                                        </div>
+                                        <div className="flex-1 text-center md:text-left">
+                                            <h3 className="text-xl font-bold text-blue-900 mb-2">1. แบบทดสอบก่อนเรียน (Pre-test)</h3>
+                                            <p className="text-gray-600 mb-4">วัดระดับความรู้พื้นฐานก่อนเข้ารับการอบรม</p>
+                                            <ButtonLink 
+                                                href="#" 
+                                                label="เริ่มทำแบบทดสอบ"
+                                                color="blue"
+                                                icon={PlayCircle}
+                                                onClick={() => alert("กรุณาใส่ลิงก์ Google Form แบบทดสอบก่อนเรียนของคุณในโค้ด")}
+                                            />
+                                        </div>
+                                    </div>
+
+                                    {/* Post-test */}
+                                    <div className="bg-green-50 border border-green-200 rounded-xl p-6 flex flex-col md:flex-row items-center transition-shadow hover:shadow-md">
+                                        <div className="p-4 bg-white rounded-full text-green-600 mb-4 md:mb-0 md:mr-6 shadow-sm">
+                                            <Check size={32} />
+                                        </div>
+                                        <div className="flex-1 text-center md:text-left">
+                                            <h3 className="text-xl font-bold text-green-900 mb-2">2. แบบทดสอบหลังเรียน (Post-test)</h3>
+                                            <p className="text-gray-600 mb-4">วัดผลสัมฤทธิ์ทางการเรียนหลังจบกิจกรรม</p>
+                                            <ButtonLink 
+                                                href="#" 
+                                                label="เริ่มทำแบบทดสอบ"
+                                                color="green"
+                                                icon={PlayCircle}
+                                                onClick={() => alert("กรุณาใส่ลิงก์ Google Form แบบทดสอบหลังเรียนของคุณในโค้ด")}
+                                            />
+                                        </div>
+                                    </div>
+
+                                    {/* Evaluation */}
+                                    <div className="bg-orange-50 border border-orange-200 rounded-xl p-6 flex flex-col md:flex-row items-center transition-shadow hover:shadow-md">
+                                        <div className="p-4 bg-white rounded-full text-orange-600 mb-4 md:mb-0 md:mr-6 shadow-sm">
+                                            <ClipboardCheck size={32} />
+                                        </div>
+                                        <div className="flex-1 text-center md:text-left">
+                                            <h3 className="text-xl font-bold text-orange-900 mb-2">3. แบบประเมินวิทยากร</h3>
+                                            <p className="text-gray-600 mb-4">ประเมินความพึงพอใจและให้ข้อเสนอแนะเพื่อการพัฒนา</p>
+                                            <ButtonLink 
+                                                label="ทำแบบประเมิน"
+                                                color="orange"
+                                                icon={Send}
+                                                onClick={() => setShowEvalForm(true)}
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        );
+
+                    default:
+                        return <div>Content Not Found</div>;
+                }
+            };
+
+            return (
+                <div className="flex flex-col h-screen overflow-hidden bg-slate-50">
+                    {/* Header / Navbar */}
+                    <header className="bg-white shadow-sm z-20">
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div className="flex justify-between h-16">
+                                <div className="flex items-center">
+                                    <div className="flex-shrink-0 flex items-center">
+                                        <img className="h-10 w-auto mr-3" src="https://img5.pic.in.th/file/secure-sv1/104182142ca72e1ebd2294235bbcc33b.png" alt="Logo" onError={(e) => {e.target.src='https://placehold.co/40?text=Logo';}}/>
+                                        <span className="font-bold text-xl text-blue-900 truncate">Nakae-DOLE</span>
+                                    </div>
+                                </div>
+                                <div className="hidden md:flex space-x-1 items-center overflow-x-auto hide-scrollbar">
+                                    {tabs.map(tab => (
+                                        <button
+                                            key={tab.id}
+                                            onClick={() => {
+                                                setActiveTab(tab.id);
+                                                if (tab.id !== 8) setShowEvalForm(false);
+                                            }}
+                                            className={`px-3 py-2 rounded-md text-sm font-medium transition-colors flex items-center whitespace-nowrap ${
+                                                activeTab === tab.id 
+                                                ? 'bg-blue-100 text-blue-700' 
+                                                : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                                            }`}
+                                        >
+                                            <tab.icon size={16} className="mr-1.5" />
+                                            {tab.title}
+                                        </button>
+                                    ))}
+                                </div>
+                                <div className="flex items-center md:hidden">
+                                    <button 
+                                        onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                                        className="inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100 focus:outline-none"
+                                    >
+                                        <span className="sr-only">Open main menu</span>
+                                        <svg className="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={isMobileMenuOpen ? "M6 18L18 6M6 6l12 12" : "M4 6h16M4 12h16M4 18h16"} />
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Mobile Menu */}
+                        {isMobileMenuOpen && (
+                            <div className="md:hidden bg-white border-b border-gray-200">
+                                <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3">
+                                    {tabs.map(tab => (
+                                        <button
+                                            key={tab.id}
+                                            onClick={() => {
+                                                setActiveTab(tab.id);
+                                                setIsMobileMenuOpen(false);
+                                                if (tab.id !== 8) setShowEvalForm(false);
+                                            }}
+                                            className={`w-full text-left px-3 py-3 rounded-md text-base font-medium flex items-center ${
+                                                activeTab === tab.id 
+                                                ? 'bg-blue-100 text-blue-700' 
+                                                : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                                            }`}
+                                        >
+                                            <tab.icon size={20} className="mr-3" />
+                                            {tab.title}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </header>
+
+                    {/* Main Content Area */}
+                    <main className="flex-1 overflow-y-auto p-4 md:p-8">
+                        {renderContent()}
+                    </main>
+                    
+                    {/* Footer */}
+                    <footer className="bg-white border-t py-4 text-center text-gray-500 text-sm">
+                        <p>Nakae-DOLE Training Workshop</p>
+                    </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
